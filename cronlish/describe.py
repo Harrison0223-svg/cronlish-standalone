@@ -220,7 +220,11 @@ def _date_suffix(dom, month, dow, clock):
         else:
             suffix += ", " + names
     if not star_mon:
-        suffix += " in " + _render(_runs(month.values), lambda v: _MONTHS[v - 1])
+        month_suffix = " in " + _render(_runs(month.values), lambda v: _MONTHS[v - 1])
+        if match_either and not star_dom and not star_dow:
+            # Put the month before both alternatives so it qualifies their union.
+            return month_suffix + "," + suffix
+        suffix += month_suffix
     if not suffix and clock:
         suffix = " every day"
     return suffix

@@ -167,6 +167,20 @@ def test_dom_and_dow_are_ored():
     assert describe("0 9 1 * 1") == "At 09:00 on day 1 of the month or on Monday"
 
 
+@pytest.mark.parametrize(("expression", "expected"), [
+    ("0 9 1 1 MON", "At 09:00 in January, on day 1 of the month or on Monday"),
+    ("0 9 1 1,4 MON", "At 09:00 in January and April, on day 1 of the month or on Monday"),
+    ("15 9 1 1 MON", "At 09:15 in January, on day 1 of the month or on Monday"),
+    ("*/15 9 1 1 MON", "Every 15 minutes past hour 9 in January, on day 1 of the month or on Monday"),
+    ("15 9 1 * MON", "At 09:15 on day 1 of the month or on Monday"),
+    ("15 9 */15 1 MON", "At 09:15 on days 1, 16 and 31 of the month falling on Monday in January"),
+    ("15 9 1-31 1 MON", "At 09:15 in January"),
+    ("15 9 * 1 MON", "At 09:15 on Monday in January"),
+])
+def test_month_scope(expression, expected):
+    assert describe(expression) == expected
+
+
 # --- input hygiene -----------------------------------------------------------------
 
 def test_whitespace_is_forgiving():
