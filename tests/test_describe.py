@@ -91,6 +91,26 @@ def test_minute_step_with_fixed_hour():
 
 # --- day-of-week ---------------------------------------------------------------
 
+@pytest.mark.parametrize(("days", "weekdays", "suffix"), [
+    ("*/15", "MON", " on days 1, 16 and 31 of the month falling on Monday"),
+    ("1-31/15", "MON", " on days 1, 16 and 31 of the month or on Monday"),
+    ("1", "*/7", " on day 1 of the month falling on Sunday"),
+    ("1", "0,7", " on day 1 of the month or on Sunday"),
+    ("1-31", "MON", " every day"),
+    ("1", "0-6", " every day"),
+    ("*,1", "MON", ", Monday"),
+    ("1,*", "MON", " every day"),
+    ("*/1", "MON", ", Monday"),
+    ("*/15", "*/7", " on days 1, 16 and 31 of the month falling on Sunday"),
+])
+def test_classic_cron_day_matching(days, weekdays, suffix):
+    assert describe(f"0 0 {days} * {weekdays}") == "At 00:00" + suffix
+
+
+def test_unrestricted_day_union_still_obeys_month():
+    assert describe("0 0 1-31 2 MON") == "At 00:00 in February"
+
+
 def test_dow_sunday_zero():
     assert describe("0 0 * * 0") == "At 00:00, Sunday"
 

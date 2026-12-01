@@ -60,7 +60,7 @@ Exit codes: `0` success, `2` malformed expression (message on stderr). Quoting i
 - Day-of-week: `0`–`7` (both `0` and `7` are Sunday) and names `MON`–`SUN`, including ranges like `MON-FRI`.
 - Output is deterministic; lists are rendered in sorted order.
 
-Known quirks, described honestly: when both day-of-month and day-of-week are restricted, classic cron fires when *either* matches (OR) — cronlish says so ("... on day 1 of the month or on Monday").
+Day matching follows Vixie cron and Cronie. When neither day field starts with `*`, a match in either field runs the job. For example, `0 9 1 * MON` runs on the first of the month and on every Monday. If either field starts with `*`, both must match. The schedule `0 9 */2 * MON` runs only on Mondays with an odd calendar date. An explicit full range matters here: `0 9 1-31 * MON` runs every day.
 
 This snapshot does not support month names like `JAN` or the `--locale-style` CLI flag.
 
