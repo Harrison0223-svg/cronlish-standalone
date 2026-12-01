@@ -48,8 +48,9 @@ _SPECS = (
 )
 # an arithmetic run of values: start, start+step, ..., end (all inclusive)
 _Run = NamedTuple("_Run", [("start", int), ("end", int), ("step", int)])
-# one parsed field: its spec plus sorted, distinct values
-_Field = NamedTuple("_Field", [("spec", _FieldSpec), ("values", Tuple[int, ...])])
+# Cron day matching also depends on whether the first token begins with a star.
+_Field = NamedTuple("_Field", [("spec", _FieldSpec), ("values", Tuple[int, ...]),
+                               ("starts_with_star", bool)])
 
 class DescribeError(ValueError):
     """Raised when a cron expression is malformed or uses unsupported syntax."""
@@ -77,7 +78,7 @@ def _runs(values):
     return runs
 
 def _is_star(field):
-    """True when the field admits every legal value, i.e. it is ``*``."""
+    """True when the field admits every legal value."""
     top = field.spec.hi - 1 if field.spec.wrap else field.spec.hi
     return list(field.values) == list(range(field.spec.lo, top + 1))
 
@@ -155,7 +156,7 @@ def _parse_field(text, spec, expr):
         found.update(range(start, end + 1, step))
     if spec.wrap:
         found = {v % 7 for v in found}
-    return _Field(spec, tuple(sorted(found)))
+    return _Field(spec, tuple(sorted(found)), text.startswith("*"))
 
 def _render(runs, fmt):
     """Render runs as one readable list; stepped runs are spelled out in full."""
@@ -201,6 +202,10 @@ def _time_sentence(minute, hour):
 def _date_suffix(dom, month, dow, clock):
     """Build the date part: day-of-month, day-of-week, month, and filler."""
     star_dom, star_dow, star_mon = _is_star(dom), _is_star(dow), _is_star(month)
+    # Cronie/Vixie uses OR only when neither day field starts with '*'.
+    match_either = not (dom.starts_with_star or dow.starts_with_star)
+    if match_either and (star_dom or star_dow):
+        star_dom = star_dow = True
     suffix = ""
     if not star_dom:
         desc = (f"day {dom.values[0]}" if len(dom.values) == 1
@@ -209,13 +214,17 @@ def _date_suffix(dom, month, dow, clock):
     if not star_dow:
         names = _render(_runs(dow.values), _DAYS.__getitem__)
         if not star_dom:
-            suffix += " or on " + names  # classic cron ORs dom and dow
+            suffix += (" or on " if match_either else " falling on ") + names
         elif not star_mon:
             suffix += " on " + names
         else:
             suffix += ", " + names
     if not star_mon:
-        suffix += " in " + _render(_runs(month.values), lambda v: _MONTHS[v - 1])
+        month_suffix = " in " + _render(_runs(month.values), lambda v: _MONTHS[v - 1])
+        if match_either and not star_dom and not star_dow:
+            # Put the month before both alternatives so it qualifies their union.
+            return month_suffix + "," + suffix
+        suffix += month_suffix
     if not suffix and clock:
         suffix = " every day"
     return suffix

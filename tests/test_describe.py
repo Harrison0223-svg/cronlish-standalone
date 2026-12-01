@@ -91,6 +91,26 @@ def test_minute_step_with_fixed_hour():
 
 # --- day-of-week ---------------------------------------------------------------
 
+@pytest.mark.parametrize(("days", "weekdays", "suffix"), [
+    ("*/15", "MON", " on days 1, 16 and 31 of the month falling on Monday"),
+    ("1-31/15", "MON", " on days 1, 16 and 31 of the month or on Monday"),
+    ("1", "*/7", " on day 1 of the month falling on Sunday"),
+    ("1", "0,7", " on day 1 of the month or on Sunday"),
+    ("1-31", "MON", " every day"),
+    ("1", "0-6", " every day"),
+    ("*,1", "MON", ", Monday"),
+    ("1,*", "MON", " every day"),
+    ("*/1", "MON", ", Monday"),
+    ("*/15", "*/7", " on days 1, 16 and 31 of the month falling on Sunday"),
+])
+def test_classic_cron_day_matching(days, weekdays, suffix):
+    assert describe(f"0 0 {days} * {weekdays}") == "At 00:00" + suffix
+
+
+def test_unrestricted_day_union_still_obeys_month():
+    assert describe("0 0 1-31 2 MON") == "At 00:00 in February"
+
+
 def test_dow_sunday_zero():
     assert describe("0 0 * * 0") == "At 00:00, Sunday"
 
@@ -145,6 +165,20 @@ def test_month_range():
 
 def test_dom_and_dow_are_ored():
     assert describe("0 9 1 * 1") == "At 09:00 on day 1 of the month or on Monday"
+
+
+@pytest.mark.parametrize(("expression", "expected"), [
+    ("0 9 1 1 MON", "At 09:00 in January, on day 1 of the month or on Monday"),
+    ("0 9 1 1,4 MON", "At 09:00 in January and April, on day 1 of the month or on Monday"),
+    ("15 9 1 1 MON", "At 09:15 in January, on day 1 of the month or on Monday"),
+    ("*/15 9 1 1 MON", "Every 15 minutes past hour 9 in January, on day 1 of the month or on Monday"),
+    ("15 9 1 * MON", "At 09:15 on day 1 of the month or on Monday"),
+    ("15 9 */15 1 MON", "At 09:15 on days 1, 16 and 31 of the month falling on Monday in January"),
+    ("15 9 1-31 1 MON", "At 09:15 in January"),
+    ("15 9 * 1 MON", "At 09:15 on Monday in January"),
+])
+def test_month_scope(expression, expected):
+    assert describe(expression) == expected
 
 
 # --- input hygiene -----------------------------------------------------------------
