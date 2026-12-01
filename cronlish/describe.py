@@ -100,8 +100,8 @@ def _value_of(token, spec, expr):
             raise _err(expr, spec, f"value {value} out of range {spec.lo}-{spec.hi}{hint}")
         return value
     if spec.name == "month" and token.isalpha():
-        raise _err(expr, spec, "month names like 'JAN' are not supported yet; "
-                               "use numbers 1-12 (planned, see issue #3)")
+        raise _err(expr, spec, "month names like 'JAN' are unsupported; "
+                               "use numbers 1-12 (for example, 1 for January)")
     if spec.name == "day-of-week" and token.upper() in _DOW_NAMES:
         return _DOW_NAMES[token.upper()]
     if spec.name == "day-of-week":

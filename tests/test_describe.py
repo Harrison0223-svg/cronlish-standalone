@@ -224,8 +224,8 @@ def test_error_reversed_range():
         describe("50-10 * * * *")
 
 
-def test_error_month_names_not_supported_yet():
-    with pytest.raises(DescribeError, match="issue #3"):
+def test_error_month_names_suggest_numeric_months():
+    with pytest.raises(DescribeError, match=r"field 4 .*use numbers 1-12 .*1 for January"):
         describe("0 0 1 JAN *")
 
 
